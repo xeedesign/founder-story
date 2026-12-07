@@ -63,6 +63,7 @@ export interface Lead {
 }
 
 const TOKEN_KEY = "founder_cms_token";
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 export function getStoredToken(): string | null {
   try {
@@ -91,7 +92,7 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(`${API_BASE}${url}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
