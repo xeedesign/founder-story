@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-14px);
+    }
+  }
+
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  background: #fbfbfd;
+}
+
+body {
+  overflow-x: clip;
+  margin: 0;
+  background: #fbfbfd;
+  color: #3f3f46;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes shine {
+  to {
+    background-position: 200% center;
+  }
+}
+
+::selection {
+  background: rgba(232, 121, 249, 0.3);
+  color: #18181b;
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, #a21caf 0%, #db2777 25%, #ea580c 50%, #db2777 75%, #a21caf 100%);
+  background-size: 200% auto;
+  animation: shine 6s linear infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card-sheen {
+  background-image: radial-gradient(
+    circle at 25% 15%,
+    rgba(255, 255, 255, 0.45),
+    transparent 45%
+  );
+}

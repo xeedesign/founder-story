@@ -1,0 +1,9 @@
+node_modules/
+dist/
+zolvex-landing/
+server/uploads/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
