@@ -4,8 +4,8 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { MongoClient } from "mongodb";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = import.meta?.url ? fileURLToPath(import.meta.url) : "";
+const __dirname = __filename ? path.dirname(__filename) : path.join(process.cwd(), "server");
 
 export const DATA_DIR = path.join(__dirname, "data");
 export const UPLOADS_DIR = path.join(__dirname, "uploads");
@@ -160,9 +160,9 @@ export function getStorageMode() {
 }
 
 export async function initStore() {
-  ensureDirs();
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri) {
+    ensureDirs();
     console.log("Storage: local JSON (server/data/cms.json). Set MONGODB_URI in .env to use MongoDB.");
     return;
   }

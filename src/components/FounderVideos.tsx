@@ -118,7 +118,7 @@ export default function FounderVideos() {
 
         {!loading && error && (
           <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-6 text-sm text-rose-700">
-            Could not load founder videos from backend ({error}). Make sure the CMS server is running on port 4000.
+            Could not load founder videos ({error}).
           </div>
         )}
 

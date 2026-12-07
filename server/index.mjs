@@ -24,8 +24,8 @@ import {
   deleteLead,
 } from "./store.mjs";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = import.meta?.url ? fileURLToPath(import.meta.url) : "";
+const __dirname = __filename ? path.dirname(__filename) : path.join(process.cwd(), "server");
 const ROOT_DIR = path.resolve(__dirname, "..");
 const DIST_DIR = path.join(ROOT_DIR, "dist");
 
@@ -366,7 +366,7 @@ export function ensureStoreReady() {
 
 export { app };
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+const isMain = Boolean(__filename && process.argv[1] && path.resolve(process.argv[1]) === __filename);
 if (isMain) {
   ensureStoreReady()
     .then(() => {
