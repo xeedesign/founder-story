@@ -18,10 +18,6 @@ import {
   deleteFounder,
   addSubscriber,
   listSubscribers,
-  createLead,
-  listLeads,
-  updateLead,
-  deleteLead,
 } from "./store.mjs";
 
 const __filename = import.meta?.url ? fileURLToPath(import.meta.url) : "";
@@ -258,88 +254,6 @@ app.get(
   wrap(async (_req, res) => {
     const items = await listSubscribers();
     res.json({ items, total: items.length });
-  })
-);
-
-// Marketing Leads (public capture from external landing pages like zolvex-landing)
-const LEAD_STATUSES = ["new", "contacted", "qualified", "closed"];
-
-app.post(
-  "/api/leads",
-  wrap(async (req, res) => {
-    const body = req.body || {};
-    const name = String(body.name || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-    const phone = String(body.phone || "").trim();
-    const service = String(body.service || "").trim();
-    const track = String(body.track || "form_submit").trim();
-    const sourceSite = String(body.sourceSite || "zolvex-landing").trim();
-    const sourceUrl = String(body.sourceUrl || req.headers.origin || req.headers.referer || "").trim();
-
-    if (!name) {
-      return res.status(400).json({ error: "Name is required." });
-    }
-    const hasValidEmail = email !== "" && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-    const hasValidPhone = phone !== "" && phone.replace(/\D/g, "").length >= 8;
-    if (!hasValidEmail && !hasValidPhone) {
-      return res.status(400).json({ error: "Please provide a valid business email or phone number." });
-    }
-    if (email && !hasValidEmail) {
-      return res.status(400).json({ error: "Please enter a valid email address." });
-    }
-    if (phone && !hasValidPhone) {
-      return res.status(400).json({ error: "Please enter a valid phone number." });
-    }
-
-    const lead = await createLead({
-      name,
-      email,
-      phone,
-      service: service || "General Enquiry",
-      track,
-      sourceSite,
-      sourceUrl,
-    });
-    res.status(201).json({ ok: true, lead });
-  })
-);
-
-app.get(
-  "/api/leads",
-  requireAuth,
-  wrap(async (req, res) => {
-    const statusFilter = typeof req.query.status === "string" ? req.query.status.trim() : "";
-    const items = await listLeads(statusFilter);
-    res.json({ items, total: items.length });
-  })
-);
-
-app.patch(
-  "/api/leads/:id",
-  requireAuth,
-  wrap(async (req, res) => {
-    const body = req.body || {};
-    const patch = {};
-    if (LEAD_STATUSES.includes(body.status)) patch.status = body.status;
-    if (body.notes !== undefined) patch.notes = String(body.notes);
-
-    const updated = await updateLead(req.params.id, patch);
-    if (!updated) {
-      return res.status(404).json({ error: "Lead not found." });
-    }
-    res.json({ lead: updated });
-  })
-);
-
-app.delete(
-  "/api/leads/:id",
-  requireAuth,
-  wrap(async (req, res) => {
-    const deleted = await deleteLead(req.params.id);
-    if (!deleted) {
-      return res.status(404).json({ error: "Lead not found." });
-    }
-    res.json({ deleted: req.params.id });
   })
 );
 

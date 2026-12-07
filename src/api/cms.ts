@@ -45,23 +45,6 @@ export interface Subscriber {
   createdAt: string;
 }
 
-export type LeadStatus = "new" | "contacted" | "qualified" | "closed";
-
-export interface Lead {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  service: string;
-  track: string;
-  sourceSite: string;
-  sourceUrl: string;
-  status: LeadStatus;
-  notes: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 const TOKEN_KEY = "founder_cms_token";
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
@@ -159,22 +142,6 @@ export const cmsApi = {
 
   listSubscribers: () =>
     apiFetch<{ items: Subscriber[]; total: number }>("/api/subscribers"),
-
-  listLeads: (status?: string) => {
-    const qs = status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
-    return apiFetch<{ items: Lead[]; total: number }>(`/api/leads${qs}`);
-  },
-
-  updateLead: (id: string, payload: { status?: LeadStatus; notes?: string }) =>
-    apiFetch<{ lead: Lead }>(`/api/leads/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
-
-  deleteLead: (id: string) =>
-    apiFetch<{ deleted: string }>(`/api/leads/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    }),
 };
 
 /** Extract YouTube video ID if the URL is a YouTube link. */

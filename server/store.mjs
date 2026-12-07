@@ -116,7 +116,6 @@ function defaultDb() {
   return {
     founders: seedFounders,
     subscribers: [],
-    leads: [],
     sessions: [],
   };
 }
@@ -134,7 +133,6 @@ function readJsonDb() {
     return {
       founders: Array.isArray(parsed.founders) ? parsed.founders : [],
       subscribers: Array.isArray(parsed.subscribers) ? parsed.subscribers : [],
-      leads: Array.isArray(parsed.leads) ? parsed.leads : [],
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     };
   } catch {
@@ -173,14 +171,12 @@ export async function initStore() {
   mongoDb = mongoClient.db(dbName);
 
   const foundersCol = mongoDb.collection("founders");
-  const leadsCol = mongoDb.collection("leads");
   const subscribersCol = mongoDb.collection("subscribers");
   const sessionsCol = mongoDb.collection("sessions");
 
   await Promise.all([
     foundersCol.createIndex({ id: 1 }, { unique: true }),
     foundersCol.createIndex({ slug: 1 }, { unique: true }),
-    leadsCol.createIndex({ id: 1 }, { unique: true }),
     subscribersCol.createIndex({ email: 1 }, { unique: true }),
     sessionsCol.createIndex({ token: 1 }, { unique: true }),
   ]);
@@ -386,73 +382,4 @@ export async function listSubscribers() {
   }
   const db = readJsonDb();
   return db.subscribers;
-}
-
-// ---------- Marketing Leads ----------
-export async function createLead(leadData) {
-  const now = new Date().toISOString();
-  const lead = {
-    id: `lead-${crypto.randomBytes(5).toString("hex")}`,
-    ...leadData,
-    status: "new",
-    notes: "",
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  if (mongoDb) {
-    await mongoDb.collection("leads").insertOne({ ...lead });
-    return lead;
-  }
-
-  const db = readJsonDb();
-  db.leads.unshift(lead);
-  writeJsonDb(db);
-  return lead;
-}
-
-export async function listLeads(statusFilter = "") {
-  let items;
-  if (mongoDb) {
-    const filter = statusFilter && statusFilter !== "all" ? { status: statusFilter } : {};
-    items = await mongoDb.collection("leads").find(filter, { projection: { _id: 0 } }).toArray();
-  } else {
-    const db = readJsonDb();
-    items = db.leads || [];
-    if (statusFilter && statusFilter !== "all") {
-      items = items.filter((l) => l.status === statusFilter);
-    }
-  }
-  return [...items].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-}
-
-export async function updateLead(id, patch) {
-  if (mongoDb) {
-    const col = mongoDb.collection("leads");
-    const existing = await col.findOne({ id }, { projection: { _id: 0 } });
-    if (!existing) return null;
-    const updated = { ...existing, ...patch, updatedAt: new Date().toISOString() };
-    await col.updateOne({ id }, { $set: updated });
-    return updated;
-  }
-  const db = readJsonDb();
-  const idx = (db.leads || []).findIndex((l) => l.id === id);
-  if (idx === -1) return null;
-  const updated = { ...db.leads[idx], ...patch, updatedAt: new Date().toISOString() };
-  db.leads[idx] = updated;
-  writeJsonDb(db);
-  return updated;
-}
-
-export async function deleteLead(id) {
-  if (mongoDb) {
-    const res = await mongoDb.collection("leads").deleteOne({ id });
-    return res.deletedCount > 0;
-  }
-  const db = readJsonDb();
-  const idx = (db.leads || []).findIndex((l) => l.id === id);
-  if (idx === -1) return false;
-  db.leads.splice(idx, 1);
-  writeJsonDb(db);
-  return true;
 }

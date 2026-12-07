@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { cmsApi, getYouTubeThumbnail, type FounderPayload, type FounderStory, type Lead, type LeadStatus, type Subscriber } from "../api/cms";
+import { cmsApi, getYouTubeThumbnail, type FounderPayload, type FounderStory, type Subscriber } from "../api/cms";
 import { Icon } from "./Icons";
 
 const CATEGORIES = ["AI", "Startups", "Space Tech", "Agritech", "Fintech", "Climate", "Leadership", "Her Story"];
@@ -29,9 +29,8 @@ export default function CmsAdmin() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState<"videos" | "leads" | "subscribers">("videos");
+  const [tab, setTab] = useState<"videos" | "subscribers">("videos");
   const [items, setItems] = useState<FounderStory[]>([]);
-  const [leads, setLeads] = useState<Lead[]>([]);
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -47,13 +46,11 @@ export default function CmsAdmin() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [fRes, lRes, sRes] = await Promise.all([
+      const [fRes, sRes] = await Promise.all([
         cmsApi.listFounders({ includeDrafts: true }),
-        cmsApi.listLeads(),
         cmsApi.listSubscribers(),
       ]);
       setItems(fRes.items);
-      setLeads(lRes.items);
       setSubscribers(sRes.items);
     } catch (err) {
       setBanner({ type: "err", text: err instanceof Error ? err.message : "Failed to load CMS data." });
@@ -93,27 +90,7 @@ export default function CmsAdmin() {
     await cmsApi.logout();
     setAuthenticated(false);
     setItems([]);
-    setLeads([]);
     setSubscribers([]);
-  };
-
-  const handleLeadStatus = async (lead: Lead, status: LeadStatus) => {
-    try {
-      const res = await cmsApi.updateLead(lead.id, { status });
-      setLeads((prev) => prev.map((l) => (l.id === lead.id ? res.lead : l)));
-    } catch (err) {
-      setBanner({ type: "err", text: err instanceof Error ? err.message : "Could not update lead status." });
-    }
-  };
-
-  const handleDeleteLead = async (lead: Lead) => {
-    if (!window.confirm(`Delete lead from ${lead.name}?`)) return;
-    try {
-      await cmsApi.deleteLead(lead.id);
-      setLeads((prev) => prev.filter((l) => l.id !== lead.id));
-    } catch (err) {
-      setBanner({ type: "err", text: err instanceof Error ? err.message : "Could not delete lead." });
-    }
   };
 
   const openCreate = () => {
@@ -313,7 +290,7 @@ export default function CmsAdmin() {
       </div>
 
       {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-zinc-200/80 bg-white p-4">
           <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Total Videos</p>
           <p className="mt-1 font-display text-2xl font-semibold text-zinc-900">{items.length}</p>
@@ -325,10 +302,6 @@ export default function CmsAdmin() {
         <div className="rounded-2xl border border-zinc-200/80 bg-white p-4">
           <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Total Views</p>
           <p className="mt-1 font-display text-2xl font-semibold text-zinc-900">{totalViews.toLocaleString()}</p>
-        </div>
-        <div className="rounded-2xl border border-zinc-200/80 bg-white p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Marketing Leads</p>
-          <p className="mt-1 font-display text-2xl font-semibold text-violet-600">{leads.length}</p>
         </div>
         <div className="rounded-2xl border border-zinc-200/80 bg-white p-4">
           <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Subscribers</p>
@@ -627,17 +600,6 @@ export default function CmsAdmin() {
           </button>
           <button
             type="button"
-            onClick={() => setTab("leads")}
-            className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
-              tab === "leads"
-                ? "border-fuchsia-600 text-fuchsia-700"
-                : "border-transparent text-zinc-500 hover:text-zinc-900"
-            }`}
-          >
-            Marketing Leads ({leads.length})
-          </button>
-          <button
-            type="button"
             onClick={() => setTab("subscribers")}
             className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
               tab === "subscribers"
@@ -734,87 +696,6 @@ export default function CmsAdmin() {
               </div>
             </div>
           ))}
-        </div>
-      ) : tab === "leads" ? (
-        <div className="mt-6 space-y-4">
-          <div className="rounded-2xl border border-violet-200/80 bg-violet-50/60 p-4 text-xs text-violet-900">
-            <strong>External Website Lead Endpoint:</strong>{" "}
-            <code className="rounded bg-white px-2 py-0.5 font-semibold text-violet-700">
-              POST {window.location.origin}/api/leads
-            </code>{" "}
-            (or your deployed API URL + <code>/api/leads</code>). Any submission from{" "}
-            <strong>zolvex-landing</strong> or another external site appears here automatically.
-          </div>
-
-          {leads.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-sm text-zinc-500">
-              No marketing leads yet. When someone submits the form on <strong>zolvex-landing</strong>, their details will appear here.
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500">
-                  <tr>
-                    <th className="px-4 py-3">Lead</th>
-                    <th className="px-4 py-3">Contact</th>
-                    <th className="px-4 py-3">Service</th>
-                    <th className="px-4 py-3">Source</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Submitted</th>
-                    <th className="px-4 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {leads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-zinc-50/70">
-                      <td className="px-4 py-3 font-semibold text-zinc-900">{lead.name}</td>
-                      <td className="px-4 py-3 text-zinc-600">
-                        {lead.email && <div>{lead.email}</div>}
-                        {lead.phone && <div className="text-xs text-zinc-500">{lead.phone}</div>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full bg-fuchsia-50 px-2.5 py-0.5 text-xs font-semibold text-fuchsia-700">
-                          {lead.service || "General"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-zinc-500">
-                        <div className="font-medium text-zinc-700">{lead.sourceSite}</div>
-                        {lead.sourceUrl && (
-                          <div className="max-w-[200px] truncate" title={lead.sourceUrl}>
-                            {lead.sourceUrl}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <select
-                          value={lead.status}
-                          onChange={(e) => handleLeadStatus(lead, e.target.value as LeadStatus)}
-                          className="rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-semibold text-zinc-700"
-                        >
-                          <option value="new">New</option>
-                          <option value="contacted">Contacted</option>
-                          <option value="qualified">Qualified</option>
-                          <option value="closed">Closed</option>
-                        </select>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-zinc-500">
-                        {new Date(lead.createdAt).toLocaleString()}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteLead(lead)}
-                          className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </div>
       ) : (
         <div className="mt-6 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
