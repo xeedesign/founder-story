@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { cmsApi, getVideoSource, type FounderStory } from "../api/cms";
+import { cmsApi, getVideoSource, getYouTubeThumbnail, type FounderStory } from "../api/cms";
 import { Icon } from "./Icons";
 import { EASE, Reveal } from "./Motion";
 
@@ -150,9 +150,9 @@ export default function FounderVideos() {
                   className="group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm transition duration-500 hover:-translate-y-1.5 hover:border-fuchsia-200 hover:shadow-2xl hover:shadow-fuchsia-900/10"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-violet-600 via-fuchsia-600 to-rose-500">
-                    {story.thumbnailUrl ? (
+                    {(story.thumbnailUrl || getYouTubeThumbnail(story.videoUrl)) ? (
                       <img
-                        src={story.thumbnailUrl}
+                        src={story.thumbnailUrl || getYouTubeThumbnail(story.videoUrl)}
                         alt={`${story.founderName} - ${story.company}`}
                         loading="lazy"
                         onError={(e) => {

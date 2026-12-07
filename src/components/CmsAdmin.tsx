@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { cmsApi, type FounderPayload, type FounderStory, type Lead, type LeadStatus, type Subscriber } from "../api/cms";
+import { cmsApi, getYouTubeThumbnail, type FounderPayload, type FounderStory, type Lead, type LeadStatus, type Subscriber } from "../api/cms";
 import { Icon } from "./Icons";
 
 const CATEGORIES = ["AI", "Startups", "Space Tech", "Agritech", "Fintech", "Climate", "Leadership", "Her Story"];
@@ -43,8 +43,6 @@ export default function CmsAdmin() {
   const [takeawaysText, setTakeawaysText] = useState("");
   const [tagsText, setTagsText] = useState("");
   const [saving, setSaving] = useState(false);
-  const [uploadingVideo, setUploadingVideo] = useState(false);
-  const [uploadingThumb, setUploadingThumb] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -153,26 +151,6 @@ export default function CmsAdmin() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleFileUpload = async (file: File, target: "video" | "thumb") => {
-    if (target === "video") setUploadingVideo(true);
-    else setUploadingThumb(true);
-    setBanner(null);
-    try {
-      const res = await cmsApi.uploadMedia(file);
-      if (target === "video") {
-        setForm((prev) => ({ ...prev, videoUrl: res.url }));
-      } else {
-        setForm((prev) => ({ ...prev, thumbnailUrl: res.url }));
-      }
-      setBanner({ type: "ok", text: `Uploaded ${file.name} successfully.` });
-    } catch (err) {
-      setBanner({ type: "err", text: err instanceof Error ? err.message : "Upload failed." });
-    } finally {
-      if (target === "video") setUploadingVideo(false);
-      else setUploadingThumb(false);
-    }
-  };
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -180,6 +158,7 @@ export default function CmsAdmin() {
 
     const payload: FounderPayload = {
       ...form,
+      thumbnailUrl: form.thumbnailUrl.trim() || getYouTubeThumbnail(form.videoUrl),
       keyTakeaways: takeawaysText
         .split(/\r?\n/)
         .map((s) => s.trim())
@@ -508,63 +487,41 @@ export default function CmsAdmin() {
               </div>
             </div>
 
-            {/* Video URL or Upload */}
+            {/* Video URL */}
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                Founder Video (Paste YouTube / Vimeo / MP4 URL or Upload File) *
+                Founder Video URL (YouTube, Vimeo, or direct MP4 link) *
               </label>
-              <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="text"
-                  required
-                  value={form.videoUrl}
-                  onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                  placeholder="https://youtube.com/watch?v=... or /uploads/video.mp4"
-                  className="h-11 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 outline-none focus:border-fuchsia-400 focus:bg-white"
-                />
-                <label className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-fuchsia-200 bg-fuchsia-50 px-4 text-xs font-semibold text-fuchsia-700 transition hover:bg-fuchsia-100">
-                  {uploadingVideo ? "Uploading..." : "Upload Video File"}
-                  <input
-                    type="file"
-                    accept="video/*"
-                    disabled={uploadingVideo}
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleFileUpload(f, "video");
-                    }}
-                  />
-                </label>
-              </div>
+              <input
+                type="url"
+                required
+                value={form.videoUrl}
+                onChange={(e) => {
+                  const nextUrl = e.target.value;
+                  const ytThumb = getYouTubeThumbnail(nextUrl);
+                  setForm((prev) => ({
+                    ...prev,
+                    videoUrl: nextUrl,
+                    thumbnailUrl: prev.thumbnailUrl || ytThumb,
+                  }));
+                }}
+                placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                className="mt-1.5 h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 outline-none focus:border-fuchsia-400 focus:bg-white"
+              />
             </div>
 
-            {/* Thumbnail URL or Upload */}
+            {/* Thumbnail URL */}
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                Thumbnail Image (URL or Upload)
+                Thumbnail Image URL (auto-filled for YouTube links)
               </label>
-              <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="text"
-                  value={form.thumbnailUrl}
-                  onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })}
-                  placeholder="https://images.unsplash.com/... or /uploads/thumb.jpg"
-                  className="h-11 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 outline-none focus:border-fuchsia-400 focus:bg-white"
-                />
-                <label className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100">
-                  {uploadingThumb ? "Uploading..." : "Upload Thumbnail"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingThumb}
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleFileUpload(f, "thumb");
-                    }}
-                  />
-                </label>
-              </div>
+              <input
+                type="url"
+                value={form.thumbnailUrl}
+                onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })}
+                placeholder="https://img.youtube.com/vi/.../hqdefault.jpg or https://images.unsplash.com/..."
+                className="mt-1.5 h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-900 outline-none focus:border-fuchsia-400 focus:bg-white"
+              />
             </div>
 
             <div className="sm:col-span-2">

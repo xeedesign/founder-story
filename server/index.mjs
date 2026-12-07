@@ -1,14 +1,10 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
-import multer from "multer";
 import {
-  UPLOADS_DIR,
-  makeSlug,
   initStore,
   getStorageMode,
   createSession,
@@ -40,35 +36,8 @@ const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
-app.use("/uploads", express.static(UPLOADS_DIR));
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-
-// Multer storage for video & thumbnail uploads
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    cb(null, UPLOADS_DIR);
-  },
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || "").toLowerCase();
-    const base = makeSlug(path.basename(file.originalname || "media", ext)).slice(0, 32);
-    cb(null, `${Date.now()}-${base}-${crypto.randomBytes(4).toString("hex")}${ext}`);
-  },
-});
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 250 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const ok = file.mimetype.startsWith("video/") || file.mimetype.startsWith("image/");
-    if (!ok) {
-      cb(new Error("Only video and image files are allowed."));
-      return;
-    }
-    cb(null, true);
-  },
-});
 
 function getToken(req) {
   const auth = req.headers.authorization || "";
@@ -135,20 +104,6 @@ app.get(
     res.json({ authenticated });
   })
 );
-
-// Media upload route (video or thumbnail image)
-app.post("/api/upload", requireAuth, upload.single("file"), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: "No file uploaded." });
-  }
-  res.status(201).json({
-    url: `/uploads/${req.file.filename}`,
-    filename: req.file.filename,
-    originalName: req.file.originalname,
-    mimetype: req.file.mimetype,
-    size: req.file.size,
-  });
-});
 
 // List founder video stories
 app.get(

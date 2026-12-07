@@ -150,15 +150,6 @@ export const cmsApi = {
       method: "POST",
     }),
 
-  uploadMedia: async (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return apiFetch<{ url: string; filename: string; mimetype: string; size: number }>("/api/upload", {
-      method: "POST",
-      body: form,
-    });
-  },
-
   subscribeNewsletter: (email: string) =>
     apiFetch<{ ok: boolean; alreadySubscribed?: boolean }>("/api/subscribers", {
       method: "POST",
@@ -185,16 +176,28 @@ export const cmsApi = {
     }),
 };
 
+/** Extract YouTube video ID if the URL is a YouTube link. */
+export function getYouTubeId(url: string): string | null {
+  const match = (url || "").trim().match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/
+  );
+  return match ? match[1] : null;
+}
+
+/** Auto-derive a YouTube thumbnail URL when thumbnailUrl is omitted. */
+export function getYouTubeThumbnail(url: string): string {
+  const id = getYouTubeId(url);
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
+}
+
 /** Resolve YouTube / Vimeo / direct MP4 video embed info. */
 export function getVideoSource(url: string): { kind: "youtube" | "vimeo" | "video"; src: string } {
   const trimmed = (url || "").trim();
 
   // YouTube
-  const ytMatch = trimmed.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/
-  );
-  if (ytMatch) {
-    return { kind: "youtube", src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0` };
+  const ytId = getYouTubeId(trimmed);
+  if (ytId) {
+    return { kind: "youtube", src: `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0` };
   }
 
   // Vimeo
