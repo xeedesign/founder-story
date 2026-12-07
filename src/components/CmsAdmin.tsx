@@ -266,8 +266,7 @@ export default function CmsAdmin() {
           </form>
 
           <p className="mt-5 rounded-xl bg-zinc-50 p-3 text-xs text-zinc-500">
-            Default local password: <code className="font-semibold text-zinc-800">founder2026</code> (override with{" "}
-            <code>CMS_ADMIN_PASSWORD</code> env var).
+            Enter your configured <code>CMS_ADMIN_PASSWORD</code> to access the studio.
           </p>
         </div>
       </section>

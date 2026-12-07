@@ -3,6 +3,9 @@
   publish = "dist"
   functions = "netlify/functions"
 
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "MONGODB_DB_NAME,PORT,CMS_ADMIN_PASSWORD"
+
 [functions]
   node_bundler = "esbuild"
 
