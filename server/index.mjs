@@ -356,13 +356,26 @@ if (fs.existsSync(path.join(DIST_DIR, "index.html"))) {
   });
 }
 
-initStore()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Founder Story CMS server running on http://localhost:${PORT} (${getStorageMode()})`);
+let initPromise = null;
+export function ensureStoreReady() {
+  if (!initPromise) {
+    initPromise = initStore();
+  }
+  return initPromise;
+}
+
+export { app };
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
+  ensureStoreReady()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Founder Story CMS server running on http://localhost:${PORT} (${getStorageMode()})`);
+      });
+    })
+    .catch((err) => {
+      console.error("Failed to initialize storage:", err);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error("Failed to initialize storage:", err);
-    process.exit(1);
-  });
+}
